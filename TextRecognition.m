@@ -27,8 +27,6 @@ if isempty(which('ocr'))
         'using your MATLAB licence.']);
 end
 
-
-
 requiredImageFunctions = {'adapthisteq', 'medfilt2', 'imbinarize'};
 
 for k = 1:numel(requiredImageFunctions)
