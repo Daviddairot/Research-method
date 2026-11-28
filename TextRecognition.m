@@ -156,32 +156,15 @@ for methodIndex = 1:numberOfMethods
         averageConfidence(fullResults{methodIndex});
 end
 
-%% 7. Display image-processing stages
-figure('Name', 'Image Processing Stages', 'Color', 'w');
+%% 7. Display each image-processing stage in a separate large window
+stageImages = {originalImage, grayImage, resizedImage, ...
+    denoisedImage, enhancedImage, binaryImage};
+stageNames = {'Original Image', 'Grayscale', 'Resized', ...
+    'Median Filtering', 'Contrast Enhancement', 'Adaptive Thresholding'};
 
-subplot(2, 3, 1);
-imshow(originalImage);
-title('Original Image');
-
-subplot(2, 3, 2);
-imshow(grayImage);
-title('Grayscale');
-
-subplot(2, 3, 3);
-imshow(resizedImage);
-title('Resized');
-
-subplot(2, 3, 4);
-imshow(denoisedImage);
-title('Median Filtering');
-
-subplot(2, 3, 5);
-imshow(enhancedImage);
-title('Contrast Enhancement');
-
-subplot(2, 3, 6);
-imshow(binaryImage);
-title('Adaptive Thresholding');
+for stageIndex = 1:numel(stageImages)
+    showLargeImage(stageImages{stageIndex}, stageNames{stageIndex});
+end
 
 %% 8. Display OCR word boxes on the enhanced image
 enhancedResult = fullResults{2};
@@ -194,8 +177,7 @@ validWords = isfinite(wordScores) & ...
     wordScores >= displayThreshold & ...
     ~cellfun(@isempty, wordLabels);
 
-figure('Name', 'Full-Image OCR Word Boxes', 'Color', 'w');
-imshow(enhancedImage);
+showLargeImage(enhancedImage, 'Full-Image OCR Word Boxes');
 hold on;
 
 for wordIndex = find(validWords).'
@@ -214,7 +196,7 @@ for wordIndex = find(validWords).'
 end
 
 hold off;
-title('Recognised Words on Enhanced Image');
+title('Recognised Words on Enhanced Image', 'Color', 'k', 'FontSize', 18);
 
 %% 9. Print full-image OCR text
 for methodIndex = 1:numberOfMethods
@@ -268,8 +250,7 @@ exactMatches = false(numberOfRegions, numberOfMethods);
 imageHeight = size(originalImage, 1);
 imageWidth = size(originalImage, 2);
 
-figure('Name', 'Annotation Alignment Check', 'Color', 'w');
-imshow(originalImage);
+showLargeImage(originalImage, 'Annotation Alignment Check');
 hold on;
 
 for regionIndex = 1:numberOfRegions
@@ -338,7 +319,8 @@ for regionIndex = 1:numberOfRegions
 end
 
 hold off;
-title('Verify That Each Numbered Box Surrounds Its Expected Text');
+title('Verify That Each Numbered Box Surrounds Its Expected Text', ...
+    'Color', 'k', 'FontSize', 16);
 drawnow;
 
 %% 13. Display predictions for every annotated region
@@ -389,9 +371,7 @@ fprintf('\n========== ANNOTATED REGION EVALUATION ==========\n');
 disp(evaluationTable);
 
 %% 15. Plot recognition results
-figure('Name', 'Annotated Region Evaluation', 'Color', 'w');
-
-subplot(1, 2, 1);
+createLargeFigure('Character Error Rate');
 bar(100 * characterErrorRate);
 xticks(1:numberOfMethods);
 xticklabels(method);
@@ -399,7 +379,7 @@ ylabel('Character Error Rate (%)');
 title('Lower Is Better');
 grid on;
 
-subplot(1, 2, 2);
+createLargeFigure('Exact Region Accuracy');
 bar(exactRegionAccuracyPercent);
 xticks(1:numberOfMethods);
 xticklabels(method);
@@ -613,4 +593,29 @@ function row = boxToRow(box)
 
         row(k) = double(value);
     end
+end
+function fig = createLargeFigure(figureName)
+    % A separate normal window, independent of docked-figure preferences.
+    fig = figure('Name', figureName, 'NumberTitle', 'off', ...
+        'Color', 'w', 'WindowStyle', 'normal', ...
+        'Units', 'normalized', 'Position', [0.03 0.06 0.94 0.86]);
+    if isprop(fig, 'WindowState')
+        fig.WindowState = 'maximized';
+    end
+    ax = axes('Parent', fig, 'Color', 'w', ...
+        'XColor', 'k', 'YColor', 'k', 'FontSize', 14);
+    ax.Title.Color = 'k';
+    ax.Title.FontSize = 18;
+    ax.XLabel.Color = 'k';
+    ax.YLabel.Color = 'k';
+end
+
+function showLargeImage(imageData, stageName)
+    fig = createLargeFigure(stageName);
+    ax = get(fig, 'CurrentAxes');
+    imshow(imageData, 'Parent', ax, 'InitialMagnification', 'fit');
+    title(ax, stageName, 'Color', 'k', 'FontSize', 18, ...
+        'FontWeight', 'bold', 'Interpreter', 'none');
+    % Use the figure toolbar to zoom or pan for small chart text.
+    drawnow;
 end
